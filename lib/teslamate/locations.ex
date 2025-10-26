@@ -8,7 +8,7 @@ defmodule TeslaMate.Locations do
   import Ecto.Query, warn: false
   import TeslaMate.CustomExpressions
 
-  alias __MODULE__.{Address, Geocoder, GeoFence}
+  alias __MODULE__.{Address, Geocoder, GeoFence, GeocoderFactory}
   alias TeslaMate.Log.{Drive, ChargingProcess}
   alias TeslaMate.Settings.GlobalSettings
   alias TeslaMate.{Repo, Settings}
@@ -29,7 +29,7 @@ defmodule TeslaMate.Locations do
 
   @geocoder (case Mix.env() do
                :test -> GeocoderMock
-               _ -> Geocoder
+               _ -> GeocoderFactory.get_geocoder()
              end)
 
   def find_address(%{latitude: lat, longitude: lng}) do

@@ -185,3 +185,9 @@ config :teslamate, :srtm_cache, System.get_env("SRTM_CACHE", ".srtm_cache")
 config :teslamate, TeslaMate.Vault, key: Util.get_env("ENCRYPTION_KEY", test: "secret")
 
 config :tzdata, :data_dir, System.get_env("TZDATA_DIR", "/tmp")
+
+# Geocoder configuration
+config :teslamate, :geocoder,
+  provider: System.get_env("GEOCODER_PROVIDER", "osm"),
+  amap_key: System.get_env("AMAP_API_KEY"),
+  amap_endpoint: System.get_env("AMAP_ENDPOINT", "https://restapi.amap.com/v3")

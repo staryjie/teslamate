@@ -1,0 +1,107 @@
+# TeslaMate Docker Compose配置示例
+# 展示如何配置地理编码服务和地图瓦片
+
+version: "3"
+
+services:
+  teslamate:
+    image: teslamate/teslamate:latest
+    restart: always
+    environment:
+      # ========================================
+      # 数据库配置
+      # ========================================
+      DATABASE_USER: teslamate
+      DATABASE_PASS: ${TM_DB_PASS}
+      DATABASE_NAME: teslamate
+      DATABASE_HOST: database
+      
+      # ========================================
+      # 地理编码配置 (Geocoding)
+      # ========================================
+      # 选项: osm (默认) | amap | dual
+      
+      # 选项1: OpenStreetMap (默认，无需API Key)
+      # GEOCODER_PROVIDER: osm
+      
+      # 选项2: 高德地图 (仅中国，需要API Key)
+      # GEOCODER_PROVIDER: amap
+      # AMAP_API_KEY: ${AMAP_API_KEY}
+      
+      # 选项3: 智能双模式 (推荐，国内外自动切换)
+      GEOCODER_PROVIDER: dual
+      AMAP_API_KEY: ${AMAP_API_KEY}
+      
+      # ========================================
+      # 其他配置
+      # ========================================
+      ENCRYPTION_KEY: ${TM_ENCRYPTION_KEY}
+      TZ: ${TM_TZ}
+      MQTT_HOST: mosquitto
+      
+    ports:
+      - 4000:4000
+    volumes:
+      - ./import:/opt/app/import
+    cap_drop:
+      - all
+
+  database:
+    image: postgres:17
+    restart: always
+    environment:
+      POSTGRES_USER: teslamate
+      POSTGRES_PASSWORD: ${TM_DB_PASS}
+      POSTGRES_DB: teslamate
+    volumes:
+      - teslamate-db:/var/lib/postgresql/data
+
+  grafana:
+    image: teslamate/grafana:latest
+    restart: always
+    environment:
+      # ========================================
+      # 地图瓦片配置 (Map Tiles)
+      # ========================================
+      # 选项: osm (默认) | amap | custom
+      
+      # 选项1: OpenStreetMap (默认)
+      # GRAFANA_MAP_TILE_PROVIDER: osm
+      
+      # 选项2: 高德地图瓦片（推荐用于中国）
+      # 注意：高德地图瓦片使用公开服务，不需要API Key
+      GRAFANA_MAP_TILE_PROVIDER: amap
+      
+      # 选项3: 自定义瓦片服务器
+      # GRAFANA_MAP_TILE_PROVIDER: custom
+      # GRAFANA_MAP_TILE_URL: https://your-tile-server.com/{z}/{x}/{y}.png
+      
+      # ========================================
+      # Grafana数据库配置
+      # ========================================
+      DATABASE_USER: teslamate
+      DATABASE_PASS: ${TM_DB_PASS}
+      DATABASE_NAME: teslamate
+      DATABASE_HOST: database
+      
+    ports:
+      - 3000:3000
+    volumes:
+      - teslamate-grafana-data:/var/lib/grafana
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    restart: always
+    command: mosquitto -c /mosquitto-no-auth.conf
+    ports:
+      - 1883:1883
+    volumes:
+      - mosquitto-conf:/mosquitto/config
+      - mosquitto-data:/mosquitto/data
+
+volumes:
+  teslamate-db:
+  teslamate-grafana-data:
+  mosquitto-conf:
+  mosquitto-data:
+

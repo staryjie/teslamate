@@ -19,6 +19,13 @@ ENV GF_ANALYTICS_REPORTING_ENABLED=false \
     DATABASE_PORT=5432 \
     DATABASE_SSL_MODE=disable
 
+USER root
+
+# Copy map tiles configuration script
+COPY configure-map-tiles.sh /usr/local/bin/
+COPY entrypoint.sh /usr/local/bin/
+RUN chmod +x /usr/local/bin/configure-map-tiles.sh /usr/local/bin/entrypoint.sh
+
 USER grafana
 
 COPY logo.svg /usr/share/grafana/public/img/grafana_icon.svg
@@ -30,5 +37,8 @@ COPY dashboards.yml /etc/grafana/provisioning/dashboards/
 COPY dashboards/internal/*.json /dashboards_internal/
 COPY dashboards/reports/*.json /dashboards_reports/
 COPY dashboards/*.json /dashboards/
+
+# Set custom entrypoint to configure map tiles before starting Grafana
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 
 EXPOSE 3000
