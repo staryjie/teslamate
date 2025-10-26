@@ -1,7 +1,6 @@
 # TeslaMate Docker Compose配置示例
 # 展示如何配置地理编码服务和地图瓦片
 
-version: "3"
 
 services:
   teslamate:

@@ -1,0 +1,41 @@
+# Docker Compose 构建配置
+# 用于构建 TeslaMate 和 Grafana 镜像
+#
+# 使用方法:
+#   docker compose -f docker-compose.build.yml build
+#
+# 构建特定版本:
+#   VERSION=2.1.2-dev docker compose -f docker-compose.build.yml build teslamate
+#   GRAFANA_VERSION=12.1.1 docker compose -f docker-compose.build.yml build grafana
+
+services:
+  teslamate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        - BUILD_DATE=${BUILD_DATE}
+        - VCS_REF=${VCS_REF}
+    image: ${DOCKER_REGISTRY:-staryjie}/teslamate:${VERSION:-2.1.2-dev}
+    # 同时标记为 latest
+    labels:
+      - "org.opencontainers.image.version=${VERSION:-2.1.2-dev}"
+      - "org.opencontainers.image.title=TeslaMate (Amap Enhanced)"
+      - "org.opencontainers.image.description=TeslaMate with Amap/Gaode Maps support"
+      - "org.opencontainers.image.vendor=staryjie"
+
+  grafana:
+    build:
+      context: ./grafana
+      dockerfile: Dockerfile
+      args:
+        - BUILD_DATE=${BUILD_DATE}
+        - VCS_REF=${VCS_REF}
+    image: ${DOCKER_REGISTRY:-staryjie}/teslamate-grafana:${GRAFANA_VERSION:-12.1.1}
+    # 同时标记为 latest
+    labels:
+      - "org.opencontainers.image.version=${GRAFANA_VERSION:-12.1.1}"
+      - "org.opencontainers.image.title=TeslaMate Grafana (Amap Enhanced)"
+      - "org.opencontainers.image.description=TeslaMate Grafana with Amap/Gaode Maps tile support"
+      - "org.opencontainers.image.vendor=staryjie"
+

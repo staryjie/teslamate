@@ -1,91 +1,88 @@
 # Docker Compose测试配置
 # 用于测试本地构建的镜像
 
+name: teslamate-test
+
 services:
-  teslamate:
+  teslamate-amap:
     image: teslamate-amap:test
     restart: unless-stopped
     environment:
       # 数据库配置
-      DATABASE_USER: teslamate
-      DATABASE_PASS: test_password_123
-      DATABASE_NAME: teslamate
-      DATABASE_HOST: database
+      DATABASE_USER: ${DATABASE_USER:-teslamate}
+      DATABASE_PASS: ${DATABASE_PASS}
+      DATABASE_NAME: ${DATABASE_NAME:-teslamate}
+      DATABASE_HOST: database-amap
       
       # 基础配置
-      ENCRYPTION_KEY: test_encryption_key_32chars
-      TZ: Asia/Shanghai
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY}
+      TZ: ${TZ:-Asia/Shanghai}
+      MQTT_HOST: mosquitto-amap
       
-      # 地理编码配置 - 先用OSM测试（不需要API Key）
-      GEOCODER_PROVIDER: osm
-      
-      # 如果要测试高德地图，取消下面的注释并设置API Key
-      # GEOCODER_PROVIDER: dual
-      # AMAP_API_KEY: ${AMAP_API_KEY}
+      # 地理编码配置
+      GEOCODER_PROVIDER: ${GEOCODER_PROVIDER:-osm}
+      AMAP_API_KEY: ${AMAP_API_KEY}
       
     ports:
-      - "4000:4000"
+      - "7000:4000"
     depends_on:
-      database:
+      database-amap:
         condition: service_healthy
     cap_drop:
       - all
 
-  database:
+  database-amap:
     image: postgres:17
     restart: unless-stopped
     environment:
-      POSTGRES_USER: teslamate
-      POSTGRES_PASSWORD: test_password_123
-      POSTGRES_DB: teslamate
+      POSTGRES_USER: ${DATABASE_USER:-teslamate}
+      POSTGRES_PASSWORD: ${DATABASE_PASS}
+      POSTGRES_DB: ${DATABASE_NAME:-teslamate}
     ports:
-      - "5432:5432"
+      - "6432:5432"
     volumes:
-      - teslamate-test-db:/var/lib/postgresql/data
+      - teslamate-test-db-amap:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U teslamate"]
       interval: 5s
       timeout: 5s
       retries: 10
 
-  grafana:
+  grafana-amap:
     image: grafana-amap:test
     restart: unless-stopped
     environment:
       # Grafana数据库配置
-      DATABASE_USER: teslamate
-      DATABASE_PASS: test_password_123
-      DATABASE_NAME: teslamate
-      DATABASE_HOST: database
+      DATABASE_USER: ${DATABASE_USER:-teslamate}
+      DATABASE_PASS: ${DATABASE_PASS}
+      DATABASE_NAME: ${DATABASE_NAME:-teslamate}
+      DATABASE_HOST: database-amap
       
-      # 地图瓦片配置 - 先用OSM测试
-      GRAFANA_MAP_TILE_PROVIDER: osm
-      
-      # 如果要测试高德地图瓦片，取消下面的注释
-      # GRAFANA_MAP_TILE_PROVIDER: amap
+      # 地图瓦片配置
+      GRAFANA_MAP_TILE_PROVIDER: ${GRAFANA_MAP_TILE_PROVIDER:-osm}
       
     ports:
-      - "3000:3000"
+      - "6500:3000"
     depends_on:
-      database:
+      database-amap:
         condition: service_healthy
     volumes:
-      - teslamate-test-grafana:/var/lib/grafana
+      - teslamate-test-grafana-amap:/var/lib/grafana
 
   # 可选：MQTT服务器
-  mosquitto:
+  mosquitto-amap:
     image: eclipse-mosquitto:2
     restart: unless-stopped
     command: mosquitto -c /mosquitto-no-auth.conf
     ports:
-      - "1883:1883"
+      - "6883:1883"
     volumes:
-      - mosquitto-test-conf:/mosquitto/config
-      - mosquitto-test-data:/mosquitto/data
+      - mosquitto-test-conf-amap:/mosquitto/config
+      - mosquitto-test-data-amap:/mosquitto/data
 
 volumes:
-  teslamate-test-db:
-  teslamate-test-grafana:
-  mosquitto-test-conf:
-  mosquitto-test-data:
+  teslamate-test-db-amap:
+  teslamate-test-grafana-amap:
+  mosquitto-test-conf-amap:
+  mosquitto-test-data-amap:
 

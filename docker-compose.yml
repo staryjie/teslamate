@@ -1,0 +1,95 @@
+# TeslaMate Docker Compose 配置
+# 高德地图增强版
+#
+# 使用前请先复制 .env.example 为 .env 并配置环境变量
+
+
+services:
+  teslamate:
+    image: staryjie/teslamate:latest
+    restart: unless-stopped
+    environment:
+      # 数据库配置
+      DATABASE_USER: ${DATABASE_USER}
+      DATABASE_PASS: ${DATABASE_PASS}
+      DATABASE_NAME: ${DATABASE_NAME}
+      DATABASE_HOST: ${DATABASE_HOST}
+      
+      # 核心配置
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY}
+      TZ: ${TZ:-Asia/Shanghai}
+      MQTT_HOST: ${MQTT_HOST}
+      
+      # 地理编码配置
+      GEOCODER_PROVIDER: ${GEOCODER_PROVIDER:-osm}
+      AMAP_API_KEY: ${AMAP_API_KEY}
+      AMAP_ENDPOINT: ${AMAP_ENDPOINT:-https://restapi.amap.com/v3}
+      
+      # 可选配置
+      VIRTUAL_HOST: ${VIRTUAL_HOST}
+      LETSENCRYPT_HOST: ${LETSENCRYPT_HOST}
+      LETSENCRYPT_EMAIL: ${LETSENCRYPT_EMAIL}
+      NOMINATIM_PROXY: ${NOMINATIM_PROXY}
+      
+    ports:
+      - "${TESLAMATE_PORT:-4000}:4000"
+    volumes:
+      - ./import:/opt/app/import
+    depends_on:
+      database:
+        condition: service_healthy
+    cap_drop:
+      - all
+
+  database:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DATABASE_USER}
+      POSTGRES_PASSWORD: ${DATABASE_PASS}
+      POSTGRES_DB: ${DATABASE_NAME}
+    volumes:
+      - teslamate-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DATABASE_USER}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  grafana:
+    image: staryjie/teslamate-grafana:latest
+    restart: unless-stopped
+    environment:
+      # 数据库配置
+      DATABASE_USER: ${DATABASE_USER}
+      DATABASE_PASS: ${DATABASE_PASS}
+      DATABASE_NAME: ${DATABASE_NAME}
+      DATABASE_HOST: ${DATABASE_HOST}
+      
+      # 地图瓦片配置
+      GRAFANA_MAP_TILE_PROVIDER: ${GRAFANA_MAP_TILE_PROVIDER:-osm}
+      
+    ports:
+      - "${GRAFANA_PORT:-3000}:3000"
+    volumes:
+      - teslamate-grafana:/var/lib/grafana
+    depends_on:
+      database:
+        condition: service_healthy
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    restart: unless-stopped
+    command: mosquitto -c /mosquitto-no-auth.conf
+    ports:
+      - "${MQTT_PORT:-1883}:1883"
+    volumes:
+      - mosquitto-conf:/mosquitto/config
+      - mosquitto-data:/mosquitto/data
+
+volumes:
+  teslamate-db:
+  teslamate-grafana:
+  mosquitto-conf:
+  mosquitto-data:
+
